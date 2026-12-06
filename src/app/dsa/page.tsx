@@ -14,8 +14,9 @@ export default function DSAOverviewPage() {
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">DSA Mastery</h1>
         </div>
         <p className="text-gray-600 dark:text-gray-400 max-w-2xl">
-          Complete Data Structures & Algorithms course following Striver A2Z DSA Sheet.
-          Theory-first approach with multiple solution strategies and interview Q&amp;A.
+          A structured path from C++ and complexity fundamentals to core DSA patterns,
+          graph and dynamic-programming problems, and advanced interview techniques.
+          Learn the idea, trace examples, then practise with explained C++ solutions.
         </p>
       </div>
 

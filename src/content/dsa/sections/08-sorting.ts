@@ -4,7 +4,7 @@ export const sortingSection: DSASection = {
   id: 'sorting',
   slug: 'sorting',
   title: 'Learn Important Sorting Techniques',
-  description: 'Master all major sorting algorithms: selection, bubble, insertion, merge, and quicksort. Understand their time/space complexities.',
+  description: 'Learn comparison sorts, linear-time sorting techniques, their assumptions, and how to select the right sort for an interview problem.',
   icon: '↕️',
   color: 'from-violet-500 to-purple-600',
   subsections: [
@@ -171,6 +171,307 @@ export const sortingSection: DSASection = {
             },
           ],
           keyTakeaways: ['Quick sort is fastest in practice. Always use random pivot to avoid O(N²) worst case. Not stable.'],
+        },
+      ],
+    },
+    {
+      id: 'sorting-linear-and-interview',
+      title: 'Linear-Time Sorts and Interview Questions',
+      topics: [
+        {
+          id: 'counting-sort',
+          slug: 'counting-sort',
+          title: 'Counting Sort',
+          type: 'lesson',
+          difficulty: 'medium',
+          introduction: 'Counting sort orders values by counting their occurrences instead of comparing every pair. It is useful when integer keys come from a reasonably small range.',
+          theory: `**How it works:** Find the smallest and largest values, count each value, and write the values back in order. With n items and a value range of k, the time and space are O(n+k). If k is much larger than n, comparison sorting is usually better.\n\nThis simple form supports negative values by shifting each value by the minimum. It is not stable as written; a stable counting sort uses cumulative counts and writes to an output array.`,
+          complexity: { time: 'O(n+k)', space: 'O(k)', note: 'k is the value range max-min+1.' },
+          codeExamples: [{
+            title: 'Counting sort for a bounded integer range',
+            language: 'cpp',
+            code: `void countingSort(vector<int>& values) {
+    if (values.empty()) return;
+    auto [minimum, maximum] = minmax_element(values.begin(), values.end());
+    long long range = static_cast<long long>(*maximum) - *minimum + 1;
+    vector<int> counts(static_cast<size_t>(range), 0);
+    for (int value : values) ++counts[static_cast<size_t>(value - *minimum)];
+
+    size_t index = 0;
+    for (size_t offset = 0; offset < counts.size(); ++offset)
+        while (counts[offset]-- > 0)
+            values[index++] = static_cast<int>(*minimum + static_cast<long long>(offset));
+}`,
+            explanation: 'The offset `value - minimum` maps negative and positive values to valid zero-based count indexes. The time and memory depend on the input range, so only use this when that range is manageable.',
+          }],
+          commonMistakes: ['Allocating a count array for a huge sparse value range.', 'Forgetting to offset negative values.', 'Calling the simple rewrite-back version stable.'],
+          revisionNotes: ['Counting sort is non-comparison sorting: O(n+k).', 'Use for small bounded integer ranges; use cumulative counts and output storage if stability is required.'],
+          keyTakeaways: ['The value-domain size k matters as much as the input size n.', 'Counting sort trades comparison work for range-sized memory.'],
+        },
+        {
+          id: 'radix-sort',
+          slug: 'radix-sort',
+          title: 'Radix Sort',
+          type: 'lesson',
+          difficulty: 'medium',
+          introduction: 'Radix sort orders integers one digit at a time. It relies on a stable sort for each digit so earlier digit ordering is preserved.',
+          theory: `**Least-significant-digit (LSD) approach:** Start at the ones place, stably sort by that digit, then repeat for tens, hundreds, and so on. If there are d digits and each stable counting pass costs O(n+b), where b is the base, total time is O(d(n+b)).\n\nThe implementation below handles nonnegative integers. Negative values require a deliberate signed-number strategy (for example, sort negatives by magnitude separately and reverse their order); do not apply this code unchanged to signed input.`,
+          complexity: { time: 'O(d(n+b))', space: 'O(n+b)', note: 'd is digit count and b is the numeric base, often 10.' },
+          codeExamples: [{
+            title: 'LSD radix sort for nonnegative integers',
+            language: 'cpp',
+            code: `#include <stdexcept>
+
+void radixSort(vector<int>& values) {
+    if (values.empty()) return;
+    if (*min_element(values.begin(), values.end()) < 0)
+        throw invalid_argument("radixSort expects nonnegative integers");
+    int maximum = *max_element(values.begin(), values.end());
+
+    for (long long place = 1; maximum / place > 0; place *= 10) {
+        vector<int> output(values.size());
+        int count[10] = {};
+        for (int value : values) ++count[(value / place) % 10];
+        for (int digit = 1; digit < 10; ++digit) count[digit] += count[digit - 1];
+        for (int i = static_cast<int>(values.size()) - 1; i >= 0; --i) {
+            int digit = (values[i] / place) % 10;
+            output[--count[digit]] = values[i];
+        }
+        values.swap(output);
+    }
+}`,
+            explanation: 'Cumulative counts reserve digit ranges. Scanning input right-to-left makes each digit pass stable. The `long long` place value prevents overflow when advancing beyond the most significant digit.',
+          }],
+          commonMistakes: ['Using a non-stable digit pass, which loses the ordering from previous digits.', 'Ignoring negative values or overflow in the place multiplier.', 'Assuming radix sort is independent of the number of digits.'],
+          revisionNotes: ['Radix sort performs stable digit passes.', 'LSD radix sort for integers takes O(d(n+b)) time.'],
+          keyTakeaways: ['Stability at each digit pass is what makes the final order correct.', 'The shown implementation explicitly requires nonnegative input.'],
+        },
+        {
+          id: 'bucket-sort',
+          slug: 'bucket-sort',
+          title: 'Bucket Sort',
+          type: 'lesson',
+          difficulty: 'medium',
+          introduction: 'Bucket sort distributes values into ranges, sorts each bucket, then concatenates them. It can be linear on average when values are distributed reasonably evenly across buckets.',
+          theory: `For values in [0,1), map each value to a bucket by multiplying by the bucket count. Sort each bucket and concatenate them. Expected work is O(n+k) under a suitable distribution, but a poor distribution can put nearly every item in one bucket and degrade to O(n log n) when each bucket uses comparison sorting.\n\nBucket sort is not a guaranteed linear-time replacement for comparison sorting. The input range and distribution assumption are part of the algorithm’s contract.`,
+          complexity: { time: 'Expected O(n+k); worst O(n²) with insertion sort', space: 'O(n+k)' },
+          codeExamples: [{
+            title: 'Bucket sort for real values in [0,1)',
+            language: 'cpp',
+            code: `#include <stdexcept>
+
+void bucketSort(vector<double>& values) {
+    const size_t n = values.size();
+    vector<vector<double>> buckets(n);
+    for (double value : values) {
+        if (!(value >= 0.0 && value < 1.0))
+            throw invalid_argument("bucketSort expects values in [0, 1)");
+        size_t index = static_cast<size_t>(value * n);
+        buckets[index].push_back(value);
+    }
+
+    size_t output = 0;
+    for (auto& bucket : buckets) {
+        sort(bucket.begin(), bucket.end());
+        for (double value : bucket) values[output++] = value;
+    }
+}`,
+            explanation: 'Uniformly distributed values tend to spread across buckets, keeping each local sort small. The bounds check prevents an input of 1.0 from indexing past the final bucket.',
+          }],
+          commonMistakes: ['Treating the expected runtime as a worst-case guarantee.', 'Choosing a bucket formula that fails at the upper endpoint.', 'Forgetting the assumptions on the input range and distribution.'],
+          revisionNotes: ['Bucket sort distributes values, sorts locally, then concatenates.', 'Its performance depends on how evenly values are distributed.'],
+          keyTakeaways: ['State the domain and distribution assumptions whenever claiming expected linear time.'],
+        },
+        {
+          id: 'sort-an-array',
+          slug: 'sort-an-array',
+          title: 'Sort an Array',
+          type: 'problem',
+          difficulty: 'medium',
+          pattern: 'Comparison Sorting',
+          problemStatement: 'Return the input integers in ascending order. The input may contain negative values and duplicates.',
+          examples: [{ input: '[5,2,3,1]', output: '[1,2,3,5]', explanation: 'Comparison sorting places each integer before all larger values.' }],
+          approaches: [{
+            name: 'C++ introspective sort',
+            intuition: 'Use the standard library sort for production code. It combines quicksort-like partitioning with fallback strategies to provide O(n log n) worst-case comparison complexity.',
+            steps: ['Pass the beginning and end iterators to `sort`.', 'The default comparator sorts in ascending order.', 'Return the reordered vector.'],
+            complexity: { time: 'O(n log n)', space: 'O(log n) typical stack usage' },
+            code: `vector<int> sortArray(vector<int> values) {
+    sort(values.begin(), values.end());
+    return values;
+}`,
+          }],
+          hints: ['The input is not guaranteed to have a small value range.', 'The standard library comparison sort handles negative values and duplicates.'],
+          leetcodeUrl: 'https://leetcode.com/problems/sort-an-array/',
+          keyTakeaways: ['Use the standard library unless the problem specifically asks you to implement a sorting algorithm.'],
+        },
+        {
+          id: 'largest-number',
+          slug: 'largest-number',
+          title: 'Largest Number',
+          type: 'problem',
+          difficulty: 'medium',
+          pattern: 'Custom Comparator + Sorting',
+          problemStatement: 'Arrange nonnegative integers so their concatenation forms the largest possible number.',
+          constraints: ['The result may exceed the range of built-in integer types.', 'Return "0" when every input value is zero.'],
+          examples: [{ input: '[3,30,34,5,9]', output: '"9534330"', explanation: 'For each pair x,y, place x first when xy is lexicographically greater than yx.' }],
+          approaches: [{
+            name: 'Sort by concatenation order',
+            intuition: 'For two number strings a and b, the better local order is the one producing the larger concatenation: a+b or b+a.',
+            steps: ['Convert every integer to a string.', 'Sort with comparator a+b > b+a.', 'If the first string is "0", return "0".', 'Concatenate the sorted strings.'],
+            complexity: { time: 'O(n log n · m)', space: 'O(nm)' },
+            code: `string largestNumber(vector<int>& numbers) {
+    vector<string> parts;
+    for (int value : numbers) parts.push_back(to_string(value));
+    sort(parts.begin(), parts.end(), [](const string& a, const string& b) {
+        return a + b > b + a;
+    });
+    if (!parts.empty() && parts[0] == "0") return "0";
+    string result;
+    for (const string& part : parts) result += part;
+    return result;
+}`,
+          }],
+          hints: ['Do not compare the integers numerically.', 'Compare the two possible concatenations for a pair.'],
+          leetcodeUrl: 'https://leetcode.com/problems/largest-number/',
+          keyTakeaways: ['The comparator must encode the objective; numeric descending order is not sufficient.'],
+        },
+        {
+          id: 'relative-sort-array',
+          slug: 'relative-sort-array',
+          title: 'Relative Sort Array',
+          type: 'problem',
+          difficulty: 'easy',
+          pattern: 'Counting Sort + Custom Order',
+          problemStatement: 'Sort values so that elements appearing in `arr2` follow its order; values absent from `arr2` appear afterward in ascending order.',
+          examples: [{ input: 'arr1=[2,3,1,3,2,4,6,7,9,2,19], arr2=[2,1,4,3,9,6]', output: '[2,2,2,1,4,3,3,9,6,7,19]', explanation: 'Count values, emit each arr2 value in its specified order, then emit remaining values ascending.' }],
+          approaches: [{
+            name: 'Frequency table',
+            intuition: 'The bounded value range makes counting simpler than a comparator. Emit counts in the requested order, then scan remaining values in numeric order.',
+            steps: ['Count each value in arr1.', 'For each value in arr2, append its copies and clear its count.', 'Scan the count table from small to large and append remaining copies.'],
+            complexity: { time: 'O(n+k)', space: 'O(k)' },
+            code: `vector<int> relativeSortArray(vector<int>& arr1, vector<int>& arr2) {
+    vector<int> count(1001, 0);
+    for (int value : arr1) ++count[value];
+    vector<int> result;
+    for (int value : arr2) {
+        while (count[value]-- > 0) result.push_back(value);
+    }
+    for (int value = 0; value < static_cast<int>(count.size()); ++value)
+        while (count[value]-- > 0) result.push_back(value);
+    return result;
+}`,
+          }],
+          hints: ['Use counts because the problem bounds the values.', 'Emit arr2 values before scanning the rest in ascending order.'],
+          leetcodeUrl: 'https://leetcode.com/problems/relative-sort-array/',
+          keyTakeaways: ['A counting array can directly encode a custom order over a bounded domain.'],
+        },
+        {
+          id: 'maximum-gap',
+          slug: 'maximum-gap',
+          title: 'Maximum Gap',
+          type: 'problem',
+          difficulty: 'medium',
+          pattern: 'Pigeonhole Principle + Buckets',
+          problemStatement: 'Return the largest difference between adjacent values after sorting. Use linear time and space for the constrained integer inputs.',
+          constraints: ['Values are nonnegative integers.', 'For fewer than two values, return 0.'],
+          examples: [{ input: '[3,6,9,1]', output: '3', explanation: 'Sorted values are [1,3,6,9]; the largest adjacent gap is 3.' }],
+          approaches: [{
+            name: 'Bucket by range and compare bucket boundaries',
+            intuition: 'The average gap is (max-min)/(n-1). At least one adjacent maximum gap is no smaller than this average, so buckets smaller than that cannot contain the answer internally; compare each nonempty bucket’s min and max.',
+            steps: ['Find minimum and maximum.', 'Choose bucket width ceil((max-min)/(n-1)).', 'Store the minimum and maximum per bucket.', 'Scan nonempty buckets and compare each minimum with the previous nonempty maximum.'],
+            complexity: { time: 'O(n)', space: 'O(n)' },
+            code: `int maximumGap(vector<int>& values) {
+    int n = static_cast<int>(values.size());
+    if (n < 2) return 0;
+    auto [minimum, maximum] = minmax_element(values.begin(), values.end());
+    if (*minimum == *maximum) return 0;
+    long long width = max(1LL,
+        (static_cast<long long>(*maximum) - *minimum + n - 2) / (n - 1));
+    int bucketCount = static_cast<int>(
+        (static_cast<long long>(*maximum) - *minimum) / width + 1);
+    vector<int> low(bucketCount, INT_MAX), high(bucketCount, INT_MIN);
+    vector<bool> used(bucketCount, false);
+    for (int value : values) {
+        int index = static_cast<int>((value - *minimum) / width);
+        low[index] = min(low[index], value);
+        high[index] = max(high[index], value);
+        used[index] = true;
+    }
+    int answer = 0, previous = *minimum;
+    for (int i = 0; i < bucketCount; ++i) {
+        if (!used[i]) continue;
+        answer = max(answer, low[i] - previous);
+        previous = high[i];
+    }
+    return answer;
+}`,
+          }],
+          hints: ['The answer is at least the average gap between min and max.', 'A sufficiently narrow bucket cannot contain the maximum gap internally.', 'Compare the current bucket minimum with the previous nonempty bucket maximum.'],
+          leetcodeUrl: 'https://leetcode.com/problems/maximum-gap/',
+          keyTakeaways: ['The pigeonhole principle lets bucket boundaries expose the maximum adjacent gap without fully sorting.'],
+        },
+        {
+          id: 'pancake-sorting',
+          slug: 'pancake-sorting',
+          title: 'Pancake Sorting',
+          type: 'problem',
+          difficulty: 'medium',
+          pattern: 'Sorting + Prefix Reversal',
+          problemStatement: 'Sort a permutation by repeatedly reversing a prefix. Return the prefix lengths used.',
+          examples: [{ input: '[3,2,4,1]', output: 'any valid sequence of at most 10 flips', explanation: 'Move the largest unsorted value to the front, then flip it into its final position.' }],
+          approaches: [{
+            name: 'Place the next maximum with two flips',
+            intuition: 'Find the largest value in the unsorted prefix. Flip it to the front, then flip the whole unsorted prefix to place it at the end.',
+            steps: ['For each unsorted prefix length, find its maximum index.', 'If already at the end, skip it.', 'Flip the prefix through the maximum to bring it to index 0.', 'Flip the full unsorted prefix to place it at its final index.'],
+            complexity: { time: 'O(n²)', space: 'O(n) for returned flips' },
+            code: `vector<int> pancakeSort(vector<int>& values) {
+    vector<int> flips;
+    for (int size = static_cast<int>(values.size()); size > 1; --size) {
+        int maximumIndex = max_element(values.begin(), values.begin() + size) - values.begin();
+        if (maximumIndex == size - 1) continue;
+        if (maximumIndex > 0) {
+            reverse(values.begin(), values.begin() + maximumIndex + 1);
+            flips.push_back(maximumIndex + 1);
+        }
+        reverse(values.begin(), values.begin() + size);
+        flips.push_back(size);
+    }
+    return flips;
+}`,
+          }],
+          hints: ['Fix positions from right to left.', 'A prefix reversal can move a chosen maximum to the front.', 'One additional flip places that maximum at the end of the active range.'],
+          leetcodeUrl: 'https://leetcode.com/problems/pancake-sorting/',
+          keyTakeaways: ['Use two prefix reversals to place each active maximum in its final position.'],
+        },
+        {
+          id: 'wiggle-sort-ii',
+          slug: 'wiggle-sort-ii',
+          title: 'Wiggle Sort II',
+          type: 'problem',
+          difficulty: 'medium',
+          pattern: 'Sorting + Interleaving',
+          problemStatement: 'Rearrange values so they follow nums[0] < nums[1] > nums[2] < nums[3]... The problem guarantees a valid arrangement exists.',
+          examples: [{ input: '[1,5,1,1,6,4]', output: 'one valid result: [1,4,1,5,1,6]', explanation: 'The lower half fills even indexes in reverse order and the upper half fills odd indexes in reverse order.' }],
+          approaches: [{
+            name: 'Sort, split, and interleave from the ends',
+            intuition: 'Sorting separates smaller and larger values. Interleave the lower and upper halves in reverse order so duplicate boundary values are less likely to become adjacent at a peak.',
+            steps: ['Sort a copy.', 'Set the first half pointer to the lower-half end.', 'Set the second pointer to the upper-half end.', 'Fill even positions from the lower half and odd positions from the upper half, each in reverse.'],
+            complexity: { time: 'O(n log n)', space: 'O(n)' },
+            code: `void wiggleSort(vector<int>& values) {
+    vector<int> sorted = values;
+    sort(sorted.begin(), sorted.end());
+    int n = static_cast<int>(values.size());
+    int lower = (n - 1) / 2;
+    int upper = n - 1;
+    for (int i = 0; i < n; ++i) {
+        values[i] = (i % 2 == 0) ? sorted[lower--] : sorted[upper--];
+    }
+}`,
+          }],
+          hints: ['A sorted copy makes the low and high values easy to separate.', 'Fill peaks from the largest half and valleys from the smallest half.', 'Reverse each half while interleaving to handle repeated values.'],
+          leetcodeUrl: 'https://leetcode.com/problems/wiggle-sort-ii/',
+          keyTakeaways: ['The guaranteed-valid-input condition matters; the simple partition-and-interleave method relies on it.'],
         },
       ],
     },

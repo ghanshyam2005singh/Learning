@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { DSATopic, DSASection } from '@/types/dsa';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
@@ -358,12 +360,8 @@ function LessonView({ topic }: { topic: DSATopic }) {
       {topic.theory && (
         <Card>
           <SectionTitle emoji="📖" title="Theory" />
-          <div className="space-y-3">
-            {topic.theory.split('\n\n').map((para, i) => (
-              <p key={i} className="text-gray-300 leading-relaxed text-sm whitespace-pre-line">
-                <Prose text={para} />
-              </p>
-            ))}
+          <div className="space-y-3 text-sm leading-relaxed text-gray-300 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-bold [&_h2]:text-gray-100 [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:text-gray-100 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_li]:pl-1 [&_strong]:font-semibold [&_strong]:text-gray-100 [&_code]:rounded [&_code]:bg-gray-800 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-violet-300 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-gray-900 [&_pre]:p-4 [&_table]:mb-3 [&_table]:w-full [&_table]:border-collapse [&_th]:border-b [&_th]:border-gray-700 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-gray-100 [&_td]:border-b [&_td]:border-gray-800 [&_td]:px-3 [&_td]:py-2">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{topic.theory}</ReactMarkdown>
           </div>
         </Card>
       )}
